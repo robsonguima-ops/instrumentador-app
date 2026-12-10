@@ -20,6 +20,8 @@ function estadoPadrao() {
     ],
     cirurgias: [],
     recibos: [],
+    hospitais: [], // { id, nome, endereco }
+    modelos: [],   // { id, nome, tipo, hospital, cirurgiao, convenio, valor, hora, pagador, pagadorDoc }
     proximoRecibo: 1,
     servico: 'instrumentação cirúrgica',
     pin: '',
@@ -38,6 +40,10 @@ function carregar() {
 }
 
 let S = carregar();
+// versões antigas: cadastra os hospitais já usados nas cirurgias
+if (!S.hospitais.length && S.cirurgias.length) {
+  [...new Set(S.cirurgias.map((c) => (c.hospital || '').trim()).filter(Boolean))].forEach((nome) => S.hospitais.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), nome, endereco: '' }));
+}
 function salvar() {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(S));
@@ -175,6 +181,14 @@ function statusDe(c) {
   if (c.status === 'realizada') return { cls: 'realizada', txt: 'Realizada' };
   return { cls: 'agendada', txt: 'Agendada' };
 }
+const hospitalDe = (nome) => S.hospitais.find((h) => h.nome.trim().toLowerCase() === String(nome || '').trim().toLowerCase());
+const enderecoDe = (nome) => (hospitalDe(nome) || {}).endereco || '';
+const linkMapa = (txt) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(txt)}`;
+const CAMPOS_MODELO = ['tipo', 'hospital', 'cirurgiao', 'convenio', 'valor', 'hora', 'pagador', 'pagadorDoc'];
+function aprenderHospital(nome) {
+  nome = String(nome || '').trim();
+  if (nome && !hospitalDe(nome)) S.hospitais.push({ id: uid(), nome, endereco: '' });
+}
 const reciboDe = (c) => S.recibos.find((r) => r.id === c.reciboId);
 
 /* ---------- AGENDA ---------- */
@@ -237,6 +251,7 @@ function cartaoCirurgia(c) {
   const rec = reciboDe(c);
   const linhas = [
     c.hospital && `🏥 ${esc(c.hospital)}`,
+    c.hospital && enderecoDe(c.hospital) && `📍 <a href="${linkMapa(c.hospital + ', ' + enderecoDe(c.hospital))}" target="_blank" rel="noopener">${esc(enderecoDe(c.hospital))}</a>`,
     c.cirurgiao && `👨‍⚕️ ${esc(c.cirurgiao)}`,
     c.convenio && `💳 ${esc(c.convenio)}`,
   ].filter(Boolean);
@@ -293,13 +308,15 @@ function formCirurgia(c) {
   abrirModal(`
     <div class="folha-topo"><h2>${nova ? 'Nova cirurgia' : 'Editar cirurgia'}</h2><button class="fechar" data-fechar aria-label="Fechar">×</button></div>
     <form id="f-cir" autocomplete="off">
+      ${nova && S.modelos.length ? `<div class="campo"><label>Usar um modelo pronto <small>(preenche tudo, menos o paciente)</small></label>
+        <div class="chips" style="flex-wrap:wrap">${S.modelos.map((m) => `<button type="button" class="chip" data-modelo="${m.id}">⭐ ${esc(m.nome)}</button>`).join('')}</div></div>` : ''}
       <div class="dupla">
         <div class="campo"><label>Data</label><input type="date" name="data" required value="${esc(c.data)}"></div>
         <div class="campo"><label>Hora</label><input type="time" name="hora" value="${esc(c.hora)}"></div>
       </div>
       <div class="campo"><label>Paciente</label><input name="paciente" required placeholder="Nome completo do paciente" value="${esc(c.paciente)}"></div>
       <div class="campo"><label>Tipo de cirurgia</label><input name="tipo" list="dl-tipo" required placeholder="Ex.: Colecistectomia por vídeo" value="${esc(c.tipo)}">${dl('dl-tipo', tipos)}</div>
-      <div class="campo"><label>Hospital</label><input name="hospital" list="dl-hosp" value="${esc(c.hospital)}">${dl('dl-hosp', opcoesLista('hospital'))}</div>
+      <div class="campo"><label>Hospital</label><input name="hospital" list="dl-hosp" value="${esc(c.hospital)}">${dl('dl-hosp', [...new Set([...S.hospitais.map((h) => h.nome), ...opcoesLista('hospital')])])}<p class="dica" id="end-hosp"></p></div>
       <div class="campo"><label>Cirurgião</label><input name="cirurgiao" list="dl-cir" value="${esc(c.cirurgiao)}">${dl('dl-cir', opcoesLista('cirurgiao'))}</div>
       <div class="dupla">
         <div class="campo"><label>Convênio</label><input name="convenio" list="dl-conv" placeholder="Particular, Unimed..." value="${esc(c.convenio)}">${dl('dl-conv', opcoesLista('convenio'))}</div>
@@ -316,9 +333,30 @@ function formCirurgia(c) {
         </select>
       </div>
       <button class="btn prim grande" type="submit">Salvar</button>
+      <button class="btn grande" type="button" id="salvar-modelo" style="margin-top:10px">⭐ Salvar estes dados como modelo</button>
       ${nova ? '' : '<button class="btn perigo grande" type="button" id="excluir" style="margin-top:10px">Excluir cirurgia</button>'}
     </form>`, (f) => {
     const form = $('#f-cir', f);
+    const mostrarEnd = () => {
+      const e = enderecoDe(form.hospital.value);
+      $('#end-hosp', f).innerHTML = e ? `📍 ${esc(e)}` : (form.hospital.value.trim() ? 'Endereço: cadastre em Ajustes → Meus hospitais.' : '');
+    };
+    form.hospital.addEventListener('input', mostrarEnd); mostrarEnd();
+    $$('[data-modelo]', f).forEach((b) => b.onclick = () => {
+      const m = S.modelos.find((x) => x.id === b.dataset.modelo); if (!m) return;
+      CAMPOS_MODELO.forEach((k) => { if (form[k]) form[k].value = k === 'valor' ? valorCampo(m.valor) : (m[k] || ''); });
+      $$('[data-modelo]', f).forEach((x) => x.classList.toggle('ativa', x === b));
+      mostrarEnd(); form.paciente.focus();
+      avisar('Modelo aplicado. Agora é só colocar o paciente e a data.');
+    });
+    $('#salvar-modelo', f).onclick = () => {
+      const d = Object.fromEntries(new FormData(form));
+      if (!d.tipo.trim() && !d.hospital.trim()) return avisar('Preencha ao menos o tipo de cirurgia ou o hospital.');
+      const m = { id: uid(), nome: [d.tipo.trim(), d.hospital.trim()].filter(Boolean).join(' · ') };
+      CAMPOS_MODELO.forEach((k) => { m[k] = k === 'valor' ? lerValor(d.valor) : String(d[k] || '').trim(); });
+      S.modelos.push(m); aprenderHospital(m.hospital); salvar();
+      avisar(`Modelo "${m.nome}" salvo. Ele aparece no topo da próxima cirurgia nova.`, 4000);
+    };
     form.tipo.addEventListener('change', () => {
       const p = S.precos.find((x) => x.tipo.toLowerCase() === form.tipo.value.trim().toLowerCase());
       if (p && p.valor && !lerValor(form.valor.value)) form.valor.value = valorCampo(p.valor);
@@ -332,6 +370,7 @@ function formCirurgia(c) {
         pagadorDoc: d.pagadorDoc.trim(), obs: d.obs.trim(), status: d.status,
       });
       if (nova) S.cirurgias.push(c);
+      aprenderHospital(c.hospital);
       // aprende o preço do tipo de cirurgia se ainda não estiver na tabela
       if (c.tipo && c.valor && !S.precos.some((p) => p.tipo.toLowerCase() === c.tipo.toLowerCase())) S.precos.push({ tipo: c.tipo, valor: c.valor });
       const semPreco = S.precos.find((p) => p.tipo.toLowerCase() === c.tipo.toLowerCase() && !p.valor);
@@ -359,7 +398,7 @@ function baixarLembrete(c) {
     `UID:${c.id}@instrumentador`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     `DTSTART:${ini}`, `DTEND:${fim}`,
     `SUMMARY:Cirurgia: ${limpa(c.tipo)}`,
-    `LOCATION:${limpa(c.hospital)}`,
+    `LOCATION:${limpa([c.hospital, enderecoDe(c.hospital)].filter(Boolean).join(' - '))}`,
     `DESCRIPTION:Cirurgião: ${limpa(c.cirurgiao)} - Convênio: ${limpa(c.convenio)}`,
     'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:Cirurgia amanhã', 'END:VALARM',
     'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Cirurgia em 2 horas', 'END:VALARM',
@@ -410,7 +449,7 @@ function gerarRecibo(cirId) {
   const p = S.perfil;
   const r = {
     id: uid(), numero: S.proximoRecibo, emitidoEm: hojeISO(), cirurgiaId: c.id,
-    paciente: c.paciente, tipo: c.tipo, data: c.data, hospital: c.hospital, cirurgiao: c.cirurgiao, convenio: c.convenio,
+    paciente: c.paciente, tipo: c.tipo, data: c.data, hospital: c.hospital, hospitalEndereco: enderecoDe(c.hospital), cirurgiao: c.cirurgiao, convenio: c.convenio,
     valor: c.valor, pagador: c.pagador || c.paciente, pagadorDoc: c.pagadorDoc || '',
     servico: S.servico || 'instrumentação cirúrgica',
     emitente: { nome: p.nome, cpf: p.cpf, coren: p.coren, rinic: p.rinic, telefone: p.telefone, email: p.email, cidade: p.cidade },
@@ -431,7 +470,7 @@ function textoRecibo(r) {
 function detalhesRecibo(r) {
   return [
     ['Paciente', r.paciente], ['Procedimento', r.tipo], ['Data da cirurgia', dataBR(r.data)],
-    ['Hospital', r.hospital], ['Cirurgião', r.cirurgiao], ['Convênio', r.convenio],
+    ['Hospital', r.hospital], ['Endereço do hospital', r.hospitalEndereco], ['Cirurgião', r.cirurgiao], ['Convênio', r.convenio],
   ].filter(([, v]) => v);
 }
 function linhasEmitente(e) {
@@ -656,6 +695,48 @@ function exportarCSV(lista) {
   avisar('Planilha baixada (abre no Excel ou Planilhas Google).');
 }
 
+/* ---------- MODELOS ---------- */
+function formModelo(m) {
+  const novo = !m;
+  m = m || { id: uid(), nome: '' };
+  const dl = (id, itens) => `<datalist id="${id}">${itens.map((i) => `<option value="${esc(i)}">`).join('')}</datalist>`;
+  const tipos = [...new Set([...S.precos.map((p) => p.tipo), ...opcoesLista('tipo')])].filter(Boolean);
+  abrirModal(`
+    <div class="folha-topo"><h2>${novo ? 'Novo modelo' : 'Editar modelo'}</h2><button class="fechar" data-fechar>×</button></div>
+    <form id="f-mod" autocomplete="off">
+      <div class="campo"><label>Nome do modelo <small>(se vazio, uso o tipo e o hospital)</small></label><input name="nome" value="${esc(m.nome)}" placeholder="Ex.: Vídeo Dr. Ricardo - Santa Clara"></div>
+      <div class="campo"><label>Tipo de cirurgia</label><input name="tipo" list="dl-mt" value="${esc(m.tipo)}">${dl('dl-mt', tipos)}</div>
+      <div class="campo"><label>Hospital</label><input name="hospital" list="dl-mh" value="${esc(m.hospital)}">${dl('dl-mh', [...new Set([...S.hospitais.map((h) => h.nome), ...opcoesLista('hospital')])])}</div>
+      <div class="campo"><label>Cirurgião</label><input name="cirurgiao" list="dl-mc" value="${esc(m.cirurgiao)}">${dl('dl-mc', opcoesLista('cirurgiao'))}</div>
+      <div class="dupla">
+        <div class="campo"><label>Convênio</label><input name="convenio" list="dl-mv" value="${esc(m.convenio)}">${dl('dl-mv', opcoesLista('convenio'))}</div>
+        <div class="campo"><label>Valor (R$)</label><input name="valor" inputmode="decimal" value="${valorCampo(m.valor)}"></div>
+      </div>
+      <div class="campo"><label>Hora de costume <small>(opcional)</small></label><input type="time" name="hora" value="${esc(m.hora)}"></div>
+      <div class="campo"><label>Quem paga <small>(opcional)</small></label><input name="pagador" value="${esc(m.pagador)}"></div>
+      <div class="campo"><label>CPF ou CNPJ de quem paga <small>(opcional)</small></label><input name="pagadorDoc" inputmode="numeric" value="${esc(m.pagadorDoc)}"></div>
+      <button class="btn prim grande" type="submit">Salvar modelo</button>
+      ${novo ? '' : '<button class="btn perigo grande" type="button" id="excluir-m" style="margin-top:10px">Excluir modelo</button>'}
+    </form>`, (f) => {
+    const form = $('#f-mod', f);
+    form.tipo.addEventListener('change', () => {
+      const p = S.precos.find((x) => x.tipo.toLowerCase() === form.tipo.value.trim().toLowerCase());
+      if (p && p.valor && !lerValor(form.valor.value)) form.valor.value = valorCampo(p.valor);
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(form));
+      CAMPOS_MODELO.forEach((k) => { m[k] = k === 'valor' ? lerValor(d.valor) : String(d[k] || '').trim(); });
+      m.nome = d.nome.trim() || [m.tipo, m.hospital].filter(Boolean).join(' · ') || 'Modelo';
+      if (novo) S.modelos.push(m);
+      aprenderHospital(m.hospital);
+      salvar(); fecharModal(); avisar('Modelo salvo.'); irPara('ajustes');
+    });
+    const ex = $('#excluir-m', f);
+    if (ex) ex.onclick = () => { S.modelos = S.modelos.filter((x) => x.id !== m.id); salvar(); fecharModal(); avisar('Modelo excluído.'); irPara('ajustes'); };
+  });
+}
+
 /* ---------- AJUSTES ---------- */
 function telaAjustes() {
   const p = S.perfil;
@@ -686,6 +767,21 @@ function telaAjustes() {
            <button class="btn prim grande" id="trocar-ass">✍️ Cadastrar assinatura</button>`}
     </div>
 
+    <div class="secao-titulo">Modelos prontos</div>
+    <div class="cartao">
+      <p class="dica" style="margin:0 0 10px">Guarde as cirurgias que se repetem (tipo, hospital, cirurgião, convênio e valor). Na hora de agendar, toque no modelo e preencha só o paciente.</p>
+      <div id="modelos"></div>
+      <button class="btn" id="add-modelo">+ Novo modelo</button>
+    </div>
+
+    <div class="secao-titulo">Meus hospitais</div>
+    <div class="cartao">
+      <p class="dica" style="margin:0 0 10px">O endereço aparece na agenda (com atalho para o mapa), no lembrete e no recibo.</p>
+      <div id="hospitais"></div>
+      <button class="btn" id="add-hosp">+ Adicionar hospital</button>
+      <button class="btn prim" id="salvar-hosp">Salvar hospitais</button>
+    </div>
+
     <div class="secao-titulo">Tabela de preços por cirurgia</div>
     <div class="cartao">
       <p class="dica" style="margin:0 0 10px">Ao escolher o tipo de cirurgia, o valor já vem preenchido.</p>
@@ -711,7 +807,7 @@ function telaAjustes() {
         <input type="file" id="arq-backup" accept=".json,application/json" class="escondido">
       </div>
     </div>
-    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.0</p>`;
+    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.1</p>`;
 
   $('#f-perfil').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -734,6 +830,37 @@ function telaAjustes() {
     $$('#precos [data-del]').forEach((b) => b.onclick = () => { S.precos.splice(Number(b.dataset.del), 1); desenharPrecos(); });
   };
   desenharPrecos();
+
+  const desenharHosp = () => {
+    $('#hospitais').innerHTML = S.hospitais.map((h, i) => `
+      <div style="display:grid;grid-template-columns:1fr 36px;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #eef2f2">
+        <div style="display:grid;gap:6px">
+          <input class="hosp-in" data-i="${i}" data-k="nome" value="${esc(h.nome)}" placeholder="Nome do hospital" style="padding:9px 10px;border:1px solid var(--borda);border-radius:9px;font-weight:600">
+          <input class="hosp-in" data-i="${i}" data-k="endereco" value="${esc(h.endereco)}" placeholder="Endereço (rua, número, bairro, cidade)" style="padding:9px 10px;border:1px solid var(--borda);border-radius:9px">
+        </div>
+        <button data-delh="${i}" aria-label="Remover" style="border:0;background:#fde8e6;color:var(--vermelho);border-radius:9px;font-size:18px">×</button>
+      </div>`).join('') || '<p class="dica">Nenhum hospital cadastrado. Eles também entram aqui sozinhos quando você agenda uma cirurgia.</p>';
+    $$('.hosp-in').forEach((inp) => inp.addEventListener('input', () => { S.hospitais[inp.dataset.i][inp.dataset.k] = inp.value; }));
+    $$('[data-delh]').forEach((b) => b.onclick = () => { S.hospitais.splice(Number(b.dataset.delh), 1); desenharHosp(); });
+  };
+  desenharHosp();
+  $('#add-hosp').onclick = () => { S.hospitais.push({ id: uid(), nome: '', endereco: '' }); desenharHosp(); $$('.hosp-in[data-k="nome"]').pop().focus(); };
+  $('#salvar-hosp').onclick = () => {
+    S.hospitais = S.hospitais.filter((h) => h.nome.trim()).map((h) => ({ ...h, nome: h.nome.trim(), endereco: h.endereco.trim() }));
+    salvar(); desenharHosp(); avisar('Hospitais salvos.');
+  };
+
+  const desenharModelos = () => {
+    $('#modelos').innerHTML = S.modelos.map((m) => `
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #eef2f2">
+        <div style="flex:1"><b>⭐ ${esc(m.nome)}</b>
+          <div class="dica" style="margin:2px 0 0">${esc([m.cirurgiao, m.convenio, m.hora, m.valor ? moeda(m.valor) : ''].filter(Boolean).join(' · '))}</div></div>
+        <button class="btn" data-editm="${m.id}">Editar</button>
+      </div>`).join('') || '<p class="dica">Nenhum modelo ainda.</p>';
+    $$('[data-editm]').forEach((b) => b.onclick = () => formModelo(S.modelos.find((m) => m.id === b.dataset.editm)));
+  };
+  desenharModelos();
+  $('#add-modelo').onclick = () => formModelo();
   $('#add-preco').onclick = () => { S.precos.push({ tipo: '', valor: 0 }); desenharPrecos(); $$('#precos input[data-k="tipo"]').pop().focus(); };
   $('#salvar-precos').onclick = () => { S.precos = S.precos.filter((pr) => pr.tipo.trim()).map((pr) => ({ tipo: pr.tipo.trim(), valor: lerValor(pr.valor) })); salvar(); desenharPrecos(); avisar('Tabela salva.'); };
 

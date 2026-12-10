@@ -1,4 +1,4 @@
-# Instrumentador: Agenda e Recibos (versão 1.0)
+# Instrumentador: Agenda e Recibos (versão 1.1)
 
 App para o instrumentador cirúrgico organizar as cirurgias e gerar recibos em PDF já assinados.
 Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode ser "instalado" na tela inicial como um aplicativo.
@@ -10,6 +10,11 @@ Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode s
 - Mostra a situação de cada uma: Agendada, Realizada, Recibo emitido ou Paga.
 - Busca por nome e filtros (Agendadas, Realizadas, A receber, Pagas).
 - Botão **Lembrete**: baixa um arquivo que entra na agenda do celular e avisa 1 dia antes e 2 horas antes.
+
+**Modelos prontos e hospitais (novo na 1.1)**
+- Salve as cirurgias que se repetem como **modelo** (tipo, hospital, cirurgião, convênio, valor e hora). Ao agendar, toque no modelo e preencha só o paciente e a data.
+- Para criar: preencha uma cirurgia e toque em **Salvar estes dados como modelo**, ou vá em Ajustes → Modelos prontos.
+- **Meus hospitais** (em Ajustes): nome e endereço. O endereço aparece na agenda (com atalho para o mapa), no lembrete do celular e no recibo.
 
 **Recibo automático**
 - Ao marcar a cirurgia como realizada, o app pergunta se quer gerar o recibo.
@@ -38,6 +43,11 @@ Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode s
 
 Todos os dados ficam **só no aparelho** de quem usa. Nada vai para servidor nenhum.
 Por isso: recomende a senha do app e uma cópia de segurança de vez em quando (Ajustes → Salvar cópia de segurança). Se a pessoa limpar os dados do navegador ou trocar de celular sem a cópia, perde o histórico.
+
+## Versão Android (APK)
+
+O arquivo **Instrumentador.apk** instala direto no celular Android. Cada atualização instala por cima e mantém os dados.
+O código fica no repositório privado `instrumentador-app` no GitHub; cada mudança gera um APK novo na página "Releases".
 
 ## Como testar agora no computador
 

@@ -192,3 +192,4 @@ main { max-width: 720px; margin: 0 auto; padding: 14px; }
 }
 .bloqueio input { font-size: 28px; letter-spacing: .4em; text-align: center; width: 200px; padding: 10px; border-radius: 12px; border: 0; }
 .bloqueio .btn { background: #fff; color: var(--verde); border: 0; min-width: 200px; }
+.cir .linha a { color: var(--verde); text-decoration: none; }
