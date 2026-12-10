@@ -16,10 +16,8 @@ jobs:
         env:
           CHAVE_APK: ${{ secrets.CHAVE_APK }}
         run: |
-          if [ -z "$CHAVE_APK" ]; then
-            echo "::error::Falta o segredo CHAVE_APK (Settings > Secrets and variables > Actions)."
-            exit 1
-          fi
+          # usa o segredo CHAVE_APK se existir; senão, a chave guardada no repositório (privado)
+          if [ -z "$CHAVE_APK" ]; then CHAVE_APK="$(cat assinatura/chave-apk.txt)"; fi
           printf '%s' "$CHAVE_APK" | cut -d'|' -f1 > $RUNNER_TEMP/senha
           printf '%s' "$CHAVE_APK" | cut -d'|' -f2 | tr -d ' \n\r' | base64 -d > $RUNNER_TEMP/instrumentador.jks
       - uses: actions/setup-node@v4
