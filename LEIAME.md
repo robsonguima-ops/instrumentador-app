@@ -1,4 +1,4 @@
-# Instrumentador: Agenda e Recibos (versão 1.2)
+# Instrumentador: Agenda e Recibos (versão 1.3)
 
 App para o instrumentador cirúrgico organizar as cirurgias e gerar recibos em PDF já assinados.
 Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode ser "instalado" na tela inicial como um aplicativo.
@@ -10,6 +10,11 @@ Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode s
 - Mostra a situação de cada uma: Agendada, Realizada, Recibo emitido ou Paga.
 - Busca por nome e filtros (Agendadas, Realizadas, A receber, Pagas).
 - Botão **Lembrete**: baixa um arquivo que entra na agenda do celular e avisa 1 dia antes e 2 horas antes.
+
+**Equipe (novo na 1.3)**
+- Aba **Equipe** com cada pessoa: função (obstetra, auxiliar, anestesista, pediatra...), tamanho de luva, alergias (ex.: látex), fios cirúrgicos preferidos e outras preferências.
+- **Equipes prontas**: monte a equipe completa uma vez (ex.: "Cesariana (com pediatra)" e "Sem pediatra"). Na cirurgia, um toque marca todo mundo. Os modelos também guardam a equipe.
+- Na agenda, o botão **📋 Equipe e preferências** mostra a ficha da cirurgia: luvas de cada um, alerta de alergia, lista de fios para separar (com caixinhas para ir marcando) e as manias de cada um.
 
 **Modelos prontos e hospitais (novo na 1.1)**
 - Salve as cirurgias que se repetem como **modelo** (tipo, hospital, cirurgião, convênio, valor e hora). Ao agendar, toque no modelo e preencha só o paciente e a data.

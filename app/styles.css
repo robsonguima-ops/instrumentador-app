@@ -42,7 +42,7 @@ main { max-width: 720px; margin: 0 auto; padding: 14px; }
 
 .abas {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: #fff; border-top: 1px solid var(--borda);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -193,3 +193,6 @@ main { max-width: 720px; margin: 0 auto; padding: 14px; }
 .bloqueio input { font-size: 28px; letter-spacing: .4em; text-align: center; width: 200px; padding: 10px; border-radius: 12px; border: 0; }
 .bloqueio .btn { background: #fff; color: var(--verde); border: 0; min-width: 200px; }
 .cir .linha a { color: var(--verde); text-decoration: none; }
+
+.luva { background: var(--verde-claro); color: var(--verde-escuro); font-weight: 700; border-radius: 10px; padding: 6px 10px; white-space: nowrap; }
+.alergia { background: #fdecea; color: var(--vermelho); border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600; margin-top: 8px; }
