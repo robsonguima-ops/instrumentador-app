@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Instrumentador - Agenda e Recibos</title>
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Instrumentador">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icone-192.png">
+  <link rel="apple-touch-icon" href="icons/icone-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">
+    <h1 id="titulo">Agenda</h1>
+    <button id="btn-nova" class="btn-topo" aria-label="Nova cirurgia">+ Nova</button>
+  </header>
+
+  <main id="tela"></main>
+
+  <nav class="abas">
+    <button data-aba="agenda" class="ativa"><span class="ic">📅</span>Agenda</button>
+    <button data-aba="recibos"><span class="ic">🧾</span>Recibos</button>
+    <button data-aba="financeiro"><span class="ic">💰</span>Financeiro</button>
+    <button data-aba="ajustes"><span class="ic">⚙️</span>Ajustes</button>
+  </nav>
+
+  <div id="modal" class="modal escondido" role="dialog" aria-modal="true">
+    <div class="folha" id="folha"></div>
+  </div>
+  <div id="aviso" class="aviso escondido"></div>
+
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+name: Gerar APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Preparar chave de assinatura
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > $RUNNER_TEMP/instrumentador.jks
+      - name: Montar APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/instrumentador.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      - run: mv android/app/build/outputs/apk/release/app-release.apk Instrumentador.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Instrumentador-APK, path: Instrumentador.apk }

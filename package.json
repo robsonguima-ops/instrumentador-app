@@ -1,0 +1,18 @@
+{
+  "name": "instrumentador",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agenda e recibos para instrumentadores cirúrgicos",
+  "scripts": {
+    "android:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

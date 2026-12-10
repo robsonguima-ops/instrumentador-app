@@ -1,0 +1,16 @@
+{
+  "name": "Instrumentador - Agenda e Recibos",
+  "short_name": "Instrumentador",
+  "description": "Agenda de cirurgias e recibos em PDF com assinatura para instrumentadores cirúrgicos.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7f7",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

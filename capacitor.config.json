@@ -1,0 +1,6 @@
+{
+  "appId": "br.com.servicosextra.instrumentador",
+  "appName": "Instrumentador",
+  "webDir": "app",
+  "android": { "allowMixedContent": false }
+}

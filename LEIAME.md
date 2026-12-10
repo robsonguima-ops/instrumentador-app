@@ -1,0 +1,81 @@
+# Instrumentador: Agenda e Recibos (versão 1.0)
+
+App para o instrumentador cirúrgico organizar as cirurgias e gerar recibos em PDF já assinados.
+Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode ser "instalado" na tela inicial como um aplicativo.
+
+## O que ele faz
+
+**Agenda**
+- Cadastra cada cirurgia com data, hora, paciente, tipo de cirurgia, hospital, cirurgião, convênio e valor.
+- Mostra a situação de cada uma: Agendada, Realizada, Recibo emitido ou Paga.
+- Busca por nome e filtros (Agendadas, Realizadas, A receber, Pagas).
+- Botão **Lembrete**: baixa um arquivo que entra na agenda do celular e avisa 1 dia antes e 2 horas antes.
+
+**Recibo automático**
+- Ao marcar a cirurgia como realizada, o app pergunta se quer gerar o recibo.
+- O recibo sai em PDF com número sequencial (0001, 0002...), valor em número e **por extenso**, dados do paciente e da cirurgia, cidade e data, e a **assinatura** do instrumentador em cima da linha.
+- Embaixo da assinatura: nome, CPF, COREN e RINIC. **CPF, COREN e RINIC são opcionais**: se ficarem em branco, a linha simplesmente não aparece.
+- Campo opcional "Quem paga": se ficar vazio, o recibo sai em nome do paciente. Dá para colocar o cirurgião ou outra pessoa, com CPF ou CNPJ.
+- Botão **Enviar PDF** abre o compartilhamento do celular (WhatsApp, e-mail etc.). Também tem **Baixar PDF**.
+
+**Assinatura (obrigatória)**
+- Sem assinatura cadastrada o app **não gera recibo**.
+- Duas formas: **enviar uma foto** da assinatura feita numa folha branca (o app recorta e tira o fundo sozinho, deixando só o traço) ou **desenhar com o dedo** na tela.
+- Tem um ajuste de "Limpeza do fundo" para fotos com sombra, e escolha de tinta azul ou preta.
+- Cadastra uma vez e sai em todos os recibos.
+
+**Financeiro**
+- Quanto recebeu no mês, quanto falta receber, quantas cirurgias fez e o previsto das agendadas.
+- Totais por cirurgião e por convênio.
+- Exporta planilha do mês (abre no Excel ou Planilhas Google), útil para contador e imposto de renda.
+
+**Ajustes**
+- Dados do instrumentador, assinatura, tabela de preços por tipo de cirurgia (o valor já vem preenchido), próximo número de recibo.
+- Senha para abrir o app (opcional).
+- Cópia de segurança e restauração.
+
+## Privacidade (LGPD)
+
+Todos os dados ficam **só no aparelho** de quem usa. Nada vai para servidor nenhum.
+Por isso: recomende a senha do app e uma cópia de segurança de vez em quando (Ajustes → Salvar cópia de segurança). Se a pessoa limpar os dados do navegador ou trocar de celular sem a cópia, perde o histórico.
+
+## Como testar agora no computador
+
+1. Baixe e descompacte o arquivo **Instrumentador-app.zip**.
+2. Dê dois cliques no arquivo **index.html** da pasta `app`. Ele abre no navegador e já funciona (use Chrome ou Edge).
+
+## Como colocar no ar para usar no celular
+
+Para abrir no celular e "instalar", o app precisa estar num endereço de internet (https). O jeito mais fácil, sem programação:
+
+1. Entre em **app.netlify.com/drop** e crie uma conta grátis.
+2. Arraste a pasta `app` inteira para a página.
+3. A Netlify mostra um endereço (ex.: `https://nome-qualquer.netlify.app`). Abra esse endereço no celular.
+4. No **Android (Chrome)**: menu ⋮ → **Instalar app** (ou "Adicionar à tela inicial").
+   No **iPhone (Safari)**: botão compartilhar → **Adicionar à Tela de Início**.
+
+Depois de instalado, o app abre como aplicativo e funciona mesmo sem internet.
+Se preferir, eu posso fazer essa publicação com você.
+
+## Atualizar uma versão já publicada
+
+Ao trocar algum arquivo, altere também a linha `const VERSAO = 'instrumentador-v1.0.0'` do arquivo `sw.js` (ex.: `v1.0.1`) e arraste a pasta de novo. Assim os celulares baixam a versão nova.
+
+## Arquivos
+
+```
+app/index.html       página do app
+app/app.js           todo o funcionamento (agenda, recibo, assinatura, financeiro)
+app/styles.css       aparência
+app/sw.js            faz funcionar sem internet
+app/manifest.json    nome e ícone para instalar no celular
+app/icons/           ícones
+app/vendor/jspdf...  biblioteca que cria o PDF
+prints/              imagens das telas e um recibo de exemplo
+```
+
+## Próximos passos possíveis
+
+- Venda por assinatura mensal, reaproveitando o sistema de chaves do PDV (teste grátis + chave de ativação).
+- Assinatura com validade jurídica (gov.br ou certificado digital ICP-Brasil).
+- Versão para loja (Google Play / App Store), se fizer sentido depois.
