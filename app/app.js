@@ -252,6 +252,7 @@ function cartaoCirurgia(c) {
   const linhas = [
     c.hospital && `🏥 ${esc(c.hospital)}`,
     c.hospital && enderecoDe(c.hospital) && `📍 <a href="${linkMapa(c.hospital + ', ' + enderecoDe(c.hospital))}" target="_blank" rel="noopener">${esc(enderecoDe(c.hospital))}</a>`,
+    c.telefone && `📱 ${esc(foneBonito(c.telefone))}`,
     c.cirurgiao && `👨‍⚕️ ${esc(c.cirurgiao)}`,
     c.convenio && `💳 ${esc(c.convenio)}`,
   ].filter(Boolean);
@@ -315,6 +316,7 @@ function formCirurgia(c) {
         <div class="campo"><label>Hora</label><input type="time" name="hora" value="${esc(c.hora)}"></div>
       </div>
       <div class="campo"><label>Paciente</label><input name="paciente" required placeholder="Nome completo do paciente" value="${esc(c.paciente)}"></div>
+      <div class="campo"><label>WhatsApp do paciente <small>(opcional, com DDD)</small></label><input name="telefone" type="tel" inputmode="tel" placeholder="(11) 98765-4321" value="${esc(c.telefone)}"></div>
       <div class="campo"><label>Tipo de cirurgia</label><input name="tipo" list="dl-tipo" required placeholder="Ex.: Colecistectomia por vídeo" value="${esc(c.tipo)}">${dl('dl-tipo', tipos)}</div>
       <div class="campo"><label>Hospital</label><input name="hospital" list="dl-hosp" value="${esc(c.hospital)}">${dl('dl-hosp', [...new Set([...S.hospitais.map((h) => h.nome), ...opcoesLista('hospital')])])}<p class="dica" id="end-hosp"></p></div>
       <div class="campo"><label>Cirurgião</label><input name="cirurgiao" list="dl-cir" value="${esc(c.cirurgiao)}">${dl('dl-cir', opcoesLista('cirurgiao'))}</div>
@@ -365,7 +367,7 @@ function formCirurgia(c) {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(form));
       Object.assign(c, {
-        data: d.data, hora: d.hora, paciente: d.paciente.trim(), tipo: d.tipo.trim(), hospital: d.hospital.trim(),
+        data: d.data, hora: d.hora, paciente: d.paciente.trim(), telefone: d.telefone.trim(), tipo: d.tipo.trim(), hospital: d.hospital.trim(),
         cirurgiao: d.cirurgiao.trim(), convenio: d.convenio.trim(), valor: lerValor(d.valor), pagador: d.pagador.trim(),
         pagadorDoc: d.pagadorDoc.trim(), obs: d.obs.trim(), status: d.status,
       });
@@ -410,10 +412,13 @@ function baixarLembrete(c) {
 
 /* Dentro do APK (Android) não existe "download": o arquivo é salvo e aberto no menu de compartilhar. */
 const CAP = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor : null;
-async function compartilharNativo(blob, nome, titulo) {
-  const fs = CAP.Plugins.Filesystem, sh = CAP.Plugins.Share;
+async function salvarNoCache(blob, nome) {
   const b64 = await new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = erro; r.readAsDataURL(blob); });
-  const r = await fs.writeFile({ path: nome, data: b64, directory: 'CACHE' });
+  return (await CAP.Plugins.Filesystem.writeFile({ path: nome, data: b64, directory: 'CACHE' })).uri;
+}
+async function compartilharNativo(blob, nome, titulo) {
+  const sh = CAP.Plugins.Share;
+  const r = { uri: await salvarNoCache(blob, nome) };
   try {
     await sh.share({ title: titulo || nome, url: r.uri, dialogTitle: titulo || 'Enviar para...' });
   } catch (e) { /* a pessoa fechou o menu */ }
@@ -450,7 +455,7 @@ function gerarRecibo(cirId) {
   const r = {
     id: uid(), numero: S.proximoRecibo, emitidoEm: hojeISO(), cirurgiaId: c.id,
     paciente: c.paciente, tipo: c.tipo, data: c.data, hospital: c.hospital, hospitalEndereco: enderecoDe(c.hospital), cirurgiao: c.cirurgiao, convenio: c.convenio,
-    valor: c.valor, pagador: c.pagador || c.paciente, pagadorDoc: c.pagadorDoc || '',
+    valor: c.valor, telefone: c.telefone || '', pagador: c.pagador || c.paciente, pagadorDoc: c.pagadorDoc || '',
     servico: S.servico || 'instrumentação cirúrgica',
     emitente: { nome: p.nome, cpf: p.cpf, coren: p.coren, rinic: p.rinic, telefone: p.telefone, email: p.email, cidade: p.cidade },
   };
@@ -486,6 +491,8 @@ function verRecibo(id) {
   const r = S.recibos.find((x) => x.id === id);
   if (!r) return;
   const e = r.emitente;
+  const cirR = S.cirurgias.find((x) => x.id === r.cirurgiaId);
+  const foneCir = (cirR && cirR.telefone) || r.telefone || '';
   abrirModal(`
     <div class="folha-topo"><h2>Recibo nº ${numRecibo(r.numero)}</h2><button class="fechar" data-fechar>×</button></div>
     <div class="papel">
@@ -502,12 +509,25 @@ function verRecibo(id) {
       </div>
     </div>
     <div style="display:grid;gap:10px;margin-top:14px">
-      <button class="btn prim grande" id="r-comp">📤 Enviar PDF (WhatsApp, e-mail...)</button>
+      ${foneCir ? `<button class="btn prim grande" id="r-zap" style="background:#25d366;border-color:#25d366">🟢 Enviar no WhatsApp do paciente<br><small style="font-weight:400">${esc(foneBonito(foneCir))}</small></button>`
+        : `<div class="cartao" style="margin:0"><div class="campo" style="margin-bottom:8px"><label>WhatsApp do paciente <small>(para enviar direto)</small></label>
+           <input id="r-fone" type="tel" inputmode="tel" placeholder="(11) 98765-4321"></div>
+           <button class="btn grande" id="r-zap2" style="background:#25d366;border-color:#25d366;color:#fff">🟢 Enviar no WhatsApp</button></div>`}
+      <button class="btn ${foneCir ? '' : 'prim'} grande" id="r-comp">📤 Enviar PDF de outro jeito (e-mail, outro contato...)</button>
       ${CAP ? '<button class="btn grande" id="r-baixar">💾 Salvar PDF</button>' : '<button class="btn grande" id="r-baixar">⬇️ Baixar PDF</button>'}
       ${S.cirurgias.some((c) => c.id === r.cirurgiaId && !c.pago) ? '<button class="btn grande" id="r-pago">💵 Marcar como pago</button>' : ''}
     </div>
     <p class="dica">O recibo usa a assinatura que está salva em Ajustes.</p>`, (f) => {
     $('#r-comp', f).onclick = () => compartilharPDF(r);
+    const zap = $('#r-zap', f); if (zap) zap.onclick = () => enviarWhatsPaciente(r, foneCir);
+    const zap2 = $('#r-zap2', f);
+    if (zap2) zap2.onclick = () => {
+      const t = $('#r-fone', f).value;
+      if (!foneWhats(t)) return avisar('Coloque o número com DDD, ex.: (11) 98765-4321.');
+      if (cirR) cirR.telefone = t.trim();
+      r.telefone = t.trim(); salvar();
+      enviarWhatsPaciente(r, t);
+    };
     $('#r-baixar', f).onclick = () => { baixarArquivo(pdfRecibo(r), nomeArquivo(r)); if (!CAP) avisar('PDF baixado.'); };
     const pg = $('#r-pago', f);
     if (pg) pg.onclick = () => {
@@ -516,6 +536,45 @@ function verRecibo(id) {
       if (abaAtual === 'agenda') telaAgenda();
     };
   });
+}
+
+/* ---------- WhatsApp do paciente ---------- */
+function foneWhats(t) {
+  let d = String(t || '').replace(/\D/g, '').replace(/^0+/, '');
+  if (d.length === 10 || d.length === 11) d = '55' + d;
+  return d.length >= 12 ? d : '';
+}
+function foneBonito(t) {
+  const d = foneWhats(t).replace(/^55/, '');
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return t;
+}
+function mensagemRecibo(r) {
+  const nome = (r.pagador || r.paciente || '').trim().split(/\s+/)[0];
+  return `Olá${nome ? ', ' + nome : ''}! Segue o recibo nº ${numRecibo(r.numero)} referente à cirurgia de ${r.tipo} realizada em ${dataBR(r.data)}, no valor de ${moeda(r.valor).replace(/\u00a0/g, ' ')}.\nQualquer dúvida, estou à disposição.\n${r.emitente.nome}`;
+}
+async function enviarWhatsPaciente(r, telefone) {
+  const fone = foneWhats(telefone);
+  if (!fone) return avisar('Número inválido. Coloque com DDD, ex.: (11) 98765-4321.');
+  const texto = mensagemRecibo(r);
+  const blob = pdfRecibo(r);
+  if (CAP) {
+    try {
+      const uri = await salvarNoCache(blob, nomeArquivo(r));
+      const zap = CAP.registerPlugin ? CAP.registerPlugin('WhatsApp') : CAP.Plugins.WhatsApp;
+      await zap.enviar({ telefone: fone, arquivo: uri, texto });
+      return;
+    } catch (e) {
+      if (String(e && e.message || e).includes('NAO_INSTALADO')) return avisar('WhatsApp não encontrado neste celular.');
+      // se o atalho direto falhar, abre a conversa e a pessoa anexa o PDF
+      await compartilharNativo(blob, nomeArquivo(r), 'Recibo');
+      return;
+    }
+  }
+  baixarArquivo(blob, nomeArquivo(r));
+  window.open(`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`, '_blank');
+  avisar('O PDF foi baixado. Na conversa do WhatsApp que abriu, toque no clipe 📎 e anexe o PDF.', 6000);
 }
 
 const nomeArquivo = (r) => `Recibo-${numRecibo(r.numero)}-${(r.paciente || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '')}.pdf`;
@@ -807,7 +866,7 @@ function telaAjustes() {
         <input type="file" id="arq-backup" accept=".json,application/json" class="escondido">
       </div>
     </div>
-    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.1</p>`;
+    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.2</p>`;
 
   $('#f-perfil').addEventListener('submit', (e) => {
     e.preventDefault();

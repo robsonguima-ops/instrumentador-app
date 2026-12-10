@@ -1,4 +1,4 @@
-# Instrumentador: Agenda e Recibos (versão 1.1)
+# Instrumentador: Agenda e Recibos (versão 1.2)
 
 App para o instrumentador cirúrgico organizar as cirurgias e gerar recibos em PDF já assinados.
 Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode ser "instalado" na tela inicial como um aplicativo.
@@ -21,6 +21,7 @@ Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode s
 - O recibo sai em PDF com número sequencial (0001, 0002...), valor em número e **por extenso**, dados do paciente e da cirurgia, cidade e data, e a **assinatura** do instrumentador em cima da linha.
 - Embaixo da assinatura: nome, CPF, COREN e RINIC. **CPF, COREN e RINIC são opcionais**: se ficarem em branco, a linha simplesmente não aparece.
 - Campo opcional "Quem paga": se ficar vazio, o recibo sai em nome do paciente. Dá para colocar o cirurgião ou outra pessoa, com CPF ou CNPJ.
+- **WhatsApp do paciente (novo na 1.2):** coloque o número no cadastro da cirurgia (ou direto na tela do recibo). O botão verde **Enviar no WhatsApp do paciente** abre a conversa daquele número já com o PDF anexado e uma mensagem pronta; é só apertar enviar. No APK o PDF vai anexado sozinho; na versão pelo navegador o PDF é baixado e a conversa abre, aí basta anexar pelo clipe 📎.
 - Botão **Enviar PDF** abre o compartilhamento do celular (WhatsApp, e-mail etc.). Também tem **Baixar PDF**.
 
 **Assinatura (obrigatória)**
