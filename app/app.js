@@ -1010,11 +1010,23 @@ function guiaPara(nomeItem) {
   });
   return melhor;
 }
+const fotoDe = (g) => (window.FOTOS_INSTR || {})[g.nome];
+function telaCreditosFotos() {
+  const F = window.FOTOS_INSTR || {};
+  abrirModal(`
+    <div class="folha-topo"><h2>Créditos das fotos</h2><button class="fechar" data-fechar>×</button></div>
+    <p class="dica" style="margin-top:0">Fotos do Wikimedia Commons, usadas conforme a licença de cada uma. As fotos foram reduzidas de tamanho para caber no app.</p>
+    <div class="cartao">${Object.entries(F).map(([n, f]) => `<div style="padding:8px 0;border-bottom:1px solid #eef2f2;font-size:14px"><b>${esc(n)}</b><br>
+      ${esc(f.autor || 'Autor desconhecido')} · ${esc(f.licenca)}<br><a href="${esc(f.pagina)}" target="_blank" rel="noopener" style="color:var(--verde);word-break:break-all">${esc(f.pagina)}</a></div>`).join('')}</div>`);
+}
 function verGuia(g, voltar) {
   const grupo = (window.GUIA_GRUPOS || []).find((x) => x.id === g.g) || {};
+  const foto = fotoDe(g);
   const nas = S.caixas.filter((cx) => cx.itens.some((i) => guiaPara(i.nome) === g));
   abrirModal(`
     <div class="folha-topo"><h2>${esc(g.nome)}</h2><button class="fechar" data-fechar>×</button></div>
+    ${foto ? `<figure style="margin:0 0 10px"><img src="${foto.arq}" alt="${esc(g.nome)}" style="width:100%;max-height:260px;object-fit:contain;background:#fff;border-radius:12px">
+      <figcaption class="dica" style="margin-top:4px;font-size:11px">Foto: ${esc(foto.autor || 'Wikimedia Commons')} · ${esc(foto.licenca)} · Wikimedia Commons</figcaption></figure>` : ''}
     <span class="et" style="background:${grupo.cor}1a;color:${grupo.cor}">${esc(grupo.nome || '')}</span>
     <div class="cartao" style="margin-top:12px"><b>Para que serve</b><p style="margin:4px 0 0">${esc(g.serve)}</p></div>
     <div class="cartao"><b>Como usar</b><p style="margin:4px 0 0">${esc(g.uso)}</p></div>
@@ -1034,13 +1046,15 @@ function telaGuia() {
     if (!itens.length) return;
     html += `<div class="secao-titulo" style="color:${gr.cor}">${esc(gr.nome)}</div>
       ${termo ? '' : `<p class="dica" style="margin:-4px 4px 8px">${esc(gr.dica)}</p>`}
-      <div class="cartao" style="padding:4px 14px">${itens.map((g) => `<div data-g="${esc(g.nome)}" style="padding:11px 0;border-bottom:1px solid #eef2f2;cursor:pointer;display:flex;justify-content:space-between;gap:8px">
-        <div><b>${esc(g.nome)}</b><div class="dica" style="margin:2px 0 0">${esc(g.serve.split('.')[0])}.</div></div><span style="color:var(--suave);font-size:20px">›</span></div>`).join('')}</div>`;
+      <div class="cartao" style="padding:4px 14px">${itens.map((g) => `<div data-g="${esc(g.nome)}" style="padding:11px 0;border-bottom:1px solid #eef2f2;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center">
+        ${fotoDe(g) ? `<img src="${fotoDe(g).arq}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid #eef2f2;border-radius:10px;flex:none">` : '<div style="width:56px;height:56px;border-radius:10px;background:#eef2f2;flex:none;display:flex;align-items:center;justify-content:center;color:var(--suave);font-size:11px;text-align:center">sem foto</div>'}
+        <div style="flex:1"><b>${esc(g.nome)}</b><div class="dica" style="margin:2px 0 0">${esc(g.serve.split('.')[0])}.</div></div><span style="color:var(--suave);font-size:20px">›</span></div>`).join('')}</div>`;
   });
   if (!lista.length) html += '<div class="vazio">Nada encontrado no guia.</div>';
-  html += '<p class="dica" style="text-align:center">Conteúdo educativo geral. Os nomes podem variar entre hospitais e fabricantes.</p>';
+  html += '<p class="dica" style="text-align:center">Conteúdo educativo geral. Os nomes podem variar entre hospitais e fabricantes.<br><a href="#" id="creditos" style="color:var(--verde)">Créditos das fotos</a></p>';
   $('#tela').innerHTML = html;
   ligarSegmentoCaixas();
+  $('#creditos').onclick = (e) => { e.preventDefault(); telaCreditosFotos(); };
   const b = $('#busca-cx');
   b.addEventListener('input', () => { buscaCaixas = b.value; const p = b.selectionStart; telaGuia(); const n = $('#busca-cx'); n.focus(); n.setSelectionRange(p, p); });
   $$('[data-g]').forEach((el) => el.onclick = () => verGuia(window.GUIA_INSTR.find((g) => g.nome === el.dataset.g)));
@@ -1276,7 +1290,7 @@ function telaAjustes() {
         <input type="file" id="arq-backup" accept=".json,application/json" class="escondido">
       </div>
     </div>
-    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.5</p>`;
+    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.6</p>`;
 
   $('#f-perfil').addEventListener('submit', (e) => {
     e.preventDefault();

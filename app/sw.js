@@ -1,8 +1,9 @@
 // Guarda os arquivos do app no aparelho para funcionar sem internet.
-const VERSAO = 'instrumentador-v1.5.0';
+const VERSAO = 'instrumentador-v1.6.0';
 const ARQUIVOS = [
   './', './index.html', './styles.css', './app.js', './conteudo.js', './manifest.json',
-  './vendor/jspdf.umd.min.js', './icons/icone-192.png', './icons/icone-512.png'
+  './vendor/jspdf.umd.min.js', './icons/icone-192.png', './icons/icone-512.png',
+  './fotos/fotos.js', './fotos/adson.jpg', './fotos/allis.jpg', './fotos/babcock.jpg', './fotos/bisturi-3.jpg', './fotos/tesoura-iris.jpg', './fotos/tesoura-metzenbaum.jpg'
 ];
 
 self.addEventListener('install', (e) => {

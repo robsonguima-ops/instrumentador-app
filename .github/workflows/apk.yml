@@ -38,4 +38,4 @@ jobs:
       - name: Publicar na página de versões (Releases)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.5.${{ github.run_number }}" Instrumentador.apk --title "Instrumentador 1.5 (montagem ${{ github.run_number }})" --notes "Baixe o arquivo Instrumentador.apk abaixo e abra no celular Android para instalar."
+        run: gh release create "v1.6.${{ github.run_number }}" Instrumentador.apk --title "Instrumentador 1.6 (montagem ${{ github.run_number }})" --notes "Baixe o arquivo Instrumentador.apk abaixo e abra no celular Android para instalar."
