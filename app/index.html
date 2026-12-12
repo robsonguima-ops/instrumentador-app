@@ -15,7 +15,10 @@
 <body>
   <header class="topo">
     <h1 id="titulo">Agenda</h1>
-    <button id="btn-nova" class="btn-topo" aria-label="Nova cirurgia">+ Nova</button>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button id="btn-nova" class="btn-topo" aria-label="Novo">+ Nova</button>
+      <button id="btn-ajustes" class="btn-eng" aria-label="Ajustes">⚙️</button>
+    </div>
   </header>
 
   <main id="tela"></main>
@@ -24,9 +27,9 @@
     <button data-aba="agenda" class="ativa"><span class="ic">📅</span>Agenda</button>
     <button data-aba="equipe"><span class="ic">👥</span>Equipe</button>
     <button data-aba="caixas"><span class="ic">🧰</span>Caixas</button>
+    <button data-aba="fios"><span class="ic">🧵</span>Fios</button>
     <button data-aba="recibos"><span class="ic">🧾</span>Recibos</button>
     <button data-aba="financeiro"><span class="ic">💰</span>Finanças</button>
-    <button data-aba="ajustes"><span class="ic">⚙️</span>Ajustes</button>
   </nav>
 
   <div id="modal" class="modal escondido" role="dialog" aria-modal="true">
@@ -35,6 +38,7 @@
   <div id="aviso" class="aviso escondido"></div>
 
   <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="conteudo.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

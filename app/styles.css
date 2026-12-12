@@ -196,3 +196,7 @@ main { max-width: 720px; margin: 0 auto; padding: 14px; }
 
 .luva { background: var(--verde-claro); color: var(--verde-escuro); font-weight: 700; border-radius: 10px; padding: 6px 10px; white-space: nowrap; }
 .alergia { background: #fdecea; color: var(--vermelho); border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600; margin-top: 8px; }
+
+.btn-eng { background: rgba(255,255,255,.18); border: 0; border-radius: 999px; width: 40px; height: 38px; font-size: 18px; }
+.btn-eng.ativo { background: #fff; }
+details summary::-webkit-details-marker { color: var(--verde); }

@@ -1,4 +1,4 @@
-# Instrumentador: Agenda e Recibos (versão 1.3)
+# Instrumentador: Agenda e Recibos (versão 1.5)
 
 App para o instrumentador cirúrgico organizar as cirurgias e gerar recibos em PDF já assinados.
 Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode ser "instalado" na tela inicial como um aplicativo.
@@ -11,7 +11,17 @@ Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode s
 - Busca por nome e filtros (Agendadas, Realizadas, A receber, Pagas).
 - Botão **Lembrete**: baixa um arquivo que entra na agenda do celular e avisa 1 dia antes e 2 horas antes.
 
-**Equipe (novo na 1.3)**
+**Instrumentais (novo na 1.5)**
+- Aba **Caixas** → **Minhas caixas**: cada caixa com seus instrumentais e quantidades. Já vêm 4 caixas de exemplo (cesariana, básica, laparotomia e videolaparoscopia) para ajustar conforme o hospital. Dá para editar, duplicar e criar novas.
+- **Conferir caixa**: lista com caixinhas para marcar peça por peça, mostrando quantas faltam.
+- Marque as caixas na cirurgia (ou no modelo). O botão **📋 Preparar cirurgia** na agenda reúne caixas, luvas, alergias, fios e preferências.
+- **Guia de instrumentais**: para que serve, como usar e como passar cada instrumental ao cirurgião, separado por tempo cirúrgico. Nas caixas, toque no ⓘ ao lado do instrumental.
+
+**Fios (novo na 1.5)**
+- Aba **Fios** educativa: classificação, numeração, agulhas, os fios mais usados, exemplo de escolha por plano na cesariana e dicas para o instrumentador. Com busca.
+- Os **Ajustes** agora ficam no botão ⚙️ no alto da tela.
+
+**Equipe (1.3)**
 - Aba **Equipe** com cada pessoa: função (obstetra, auxiliar, anestesista, pediatra...), tamanho de luva, alergias (ex.: látex), fios cirúrgicos preferidos e outras preferências.
 - **Equipes prontas**: monte a equipe completa uma vez (ex.: "Cesariana (com pediatra)" e "Sem pediatra"). Na cirurgia, um toque marca todo mundo. Os modelos também guardam a equipe.
 - Na agenda, o botão **📋 Equipe e preferências** mostra a ficha da cirurgia: luvas de cada um, alerta de alergia, lista de fios para separar (com caixinhas para ir marcando) e as manias de cada um.

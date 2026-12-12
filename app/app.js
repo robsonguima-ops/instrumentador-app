@@ -203,17 +203,19 @@ function perguntar(msg, textoSim = 'Sim', perigo = false) {
 
 /* ---------- navegação ---------- */
 let abaAtual = 'agenda';
-const TITULOS = { agenda: 'Agenda', equipe: 'Equipe', caixas: 'Instrumentais', recibos: 'Recibos', financeiro: 'Financeiro', ajustes: 'Ajustes' };
+const TITULOS = { agenda: 'Agenda', equipe: 'Equipe', caixas: 'Instrumentais', fios: 'Fios cirúrgicos', recibos: 'Recibos', financeiro: 'Financeiro', ajustes: 'Ajustes' };
 function irPara(aba) {
   abaAtual = aba;
   $$('.abas button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === aba));
   $('#titulo').textContent = TITULOS[aba];
   $('#btn-nova').classList.toggle('escondido', !['agenda', 'equipe', 'caixas'].includes(aba));
   $('#btn-nova').textContent = { equipe: '+ Membro', caixas: '+ Caixa' }[aba] || '+ Nova';
-  ({ agenda: telaAgenda, equipe: telaEquipe, caixas: telaCaixas, recibos: telaRecibos, financeiro: telaFinanceiro, ajustes: telaAjustes })[aba]();
+  $('#btn-ajustes').classList.toggle('ativo', aba === 'ajustes');
+  ({ agenda: telaAgenda, equipe: telaEquipe, caixas: telaCaixas, fios: telaFios, recibos: telaRecibos, financeiro: telaFinanceiro, ajustes: telaAjustes })[aba]();
   window.scrollTo(0, 0);
 }
 $$('.abas button').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.aba)));
+$('#btn-ajustes').addEventListener('click', () => irPara('ajustes'));
 $('#btn-nova').addEventListener('click', () => (abaAtual === 'equipe' ? formMembro() : abaAtual === 'caixas' ? formCaixa() : formCirurgia()));
 
 /* ---------- status ---------- */
@@ -970,12 +972,87 @@ function fichaEquipe(c) {
   });
 }
 
+/* ---------- FIOS (educativo) ---------- */
+let buscaFios = '';
+function telaFios() {
+  const F = window.GUIA_FIOS || { secoes: [] };
+  const termo = normal(buscaFios.trim());
+  let html = `<input class="busca" id="busca-f" type="search" placeholder="Buscar (ex.: Vicryl, pele, 3-0, agulha)" value="${esc(buscaFios)}">
+    <p class="dica" style="margin:0 4px 10px">${esc(F.intro)}</p>`;
+  let achou = 0;
+  F.secoes.forEach((sec, si) => {
+    const itens = sec.itens.filter(([t, d]) => !termo || normal(t + ' ' + d + ' ' + sec.titulo).includes(termo));
+    if (!itens.length) return;
+    achou += itens.length;
+    html += `<details class="cartao" ${termo || si === 0 ? 'open' : ''} style="padding:12px 14px">
+      <summary style="font-weight:700;font-size:16px;cursor:pointer">${esc(sec.titulo)}</summary>
+      ${itens.map(([t, d]) => `<div style="padding:10px 0;border-bottom:1px solid #eef2f2"><b style="color:var(--verde-escuro)">${esc(t)}</b><p style="margin:4px 0 0;font-size:15px;line-height:1.5">${esc(d)}</p></div>`).join('')}
+    </details>`;
+  });
+  if (!achou) html += '<div class="vazio">Nada encontrado.</div>';
+  $('#tela').innerHTML = html;
+  const b = $('#busca-f');
+  b.addEventListener('input', () => { buscaFios = b.value; const p = b.selectionStart; telaFios(); const n = $('#busca-f'); n.focus(); n.setSelectionRange(p, p); });
+}
+
 /* ---------- CAIXAS DE INSTRUMENTAIS ---------- */
 let buscaCaixas = '';
+let modoCaixas = 'caixas';
+const normal = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function guiaPara(nomeItem) {
+  const n = normal(nomeItem);
+  let melhor = null, tam = 0;
+  (window.GUIA_INSTR || []).forEach((g) => {
+    [g.nome, ...(g.alias || [])].forEach((a) => {
+      const x = normal(a);
+      if (x.length > tam && (n.includes(x) || x.includes(n))) { melhor = g; tam = x.length; }
+    });
+  });
+  return melhor;
+}
+function verGuia(g, voltar) {
+  const grupo = (window.GUIA_GRUPOS || []).find((x) => x.id === g.g) || {};
+  const nas = S.caixas.filter((cx) => cx.itens.some((i) => guiaPara(i.nome) === g));
+  abrirModal(`
+    <div class="folha-topo"><h2>${esc(g.nome)}</h2><button class="fechar" data-fechar>×</button></div>
+    <span class="et" style="background:${grupo.cor}1a;color:${grupo.cor}">${esc(grupo.nome || '')}</span>
+    <div class="cartao" style="margin-top:12px"><b>Para que serve</b><p style="margin:4px 0 0">${esc(g.serve)}</p></div>
+    <div class="cartao"><b>Como usar</b><p style="margin:4px 0 0">${esc(g.uso)}</p></div>
+    ${g.passar && g.passar !== '-' ? `<div class="cartao"><b>Como passar ao cirurgião</b><p style="margin:4px 0 0">${esc(g.passar)}</p></div>` : ''}
+    ${nas.length ? `<p class="dica">Está nas suas caixas: ${nas.map((c) => esc(c.nome)).join(', ')}</p>` : ''}
+    ${voltar ? '<button class="btn grande" id="g-voltar">‹ Voltar</button>' : ''}
+    <p class="dica">Conteúdo educativo. Siga sempre a orientação do cirurgião e o protocolo do hospital.</p>`, (f) => {
+    const v = $('#g-voltar', f); if (v) v.onclick = voltar;
+  });
+}
+function telaGuia() {
+  const termo = normal(buscaCaixas.trim());
+  const lista = (window.GUIA_INSTR || []).filter((g) => !termo || normal([g.nome, ...(g.alias || []), g.serve].join(' ')).includes(termo));
+  let html = segmentoCaixas() + `<input class="busca" id="busca-cx" type="search" placeholder="Buscar instrumental (ex.: Kelly, afastador)" value="${esc(buscaCaixas)}">`;
+  (window.GUIA_GRUPOS || []).forEach((gr) => {
+    const itens = lista.filter((g) => g.g === gr.id);
+    if (!itens.length) return;
+    html += `<div class="secao-titulo" style="color:${gr.cor}">${esc(gr.nome)}</div>
+      ${termo ? '' : `<p class="dica" style="margin:-4px 4px 8px">${esc(gr.dica)}</p>`}
+      <div class="cartao" style="padding:4px 14px">${itens.map((g) => `<div data-g="${esc(g.nome)}" style="padding:11px 0;border-bottom:1px solid #eef2f2;cursor:pointer;display:flex;justify-content:space-between;gap:8px">
+        <div><b>${esc(g.nome)}</b><div class="dica" style="margin:2px 0 0">${esc(g.serve.split('.')[0])}.</div></div><span style="color:var(--suave);font-size:20px">›</span></div>`).join('')}</div>`;
+  });
+  if (!lista.length) html += '<div class="vazio">Nada encontrado no guia.</div>';
+  html += '<p class="dica" style="text-align:center">Conteúdo educativo geral. Os nomes podem variar entre hospitais e fabricantes.</p>';
+  $('#tela').innerHTML = html;
+  ligarSegmentoCaixas();
+  const b = $('#busca-cx');
+  b.addEventListener('input', () => { buscaCaixas = b.value; const p = b.selectionStart; telaGuia(); const n = $('#busca-cx'); n.focus(); n.setSelectionRange(p, p); });
+  $$('[data-g]').forEach((el) => el.onclick = () => verGuia(window.GUIA_INSTR.find((g) => g.nome === el.dataset.g)));
+}
+const segmentoCaixas = () => `<div class="tabs"><button data-seg="caixas" class="${modoCaixas === 'caixas' ? 'ativa' : ''}">🧰 Minhas caixas</button><button data-seg="guia" class="${modoCaixas === 'guia' ? 'ativa' : ''}">📖 Guia de instrumentais</button></div>`;
+function ligarSegmentoCaixas() { $$('[data-seg]').forEach((b) => b.onclick = () => { modoCaixas = b.dataset.seg; buscaCaixas = ''; telaCaixas(); }); }
+
 function telaCaixas() {
+  if (modoCaixas === 'guia') return telaGuia();
   const termo = buscaCaixas.trim().toLowerCase();
   const lista = S.caixas.filter((cx) => !termo || cx.nome.toLowerCase().includes(termo) || cx.itens.some((i) => i.nome.toLowerCase().includes(termo)));
-  let html = `<input class="busca" id="busca-cx" type="search" placeholder="Buscar caixa ou instrumental (ex.: Allis)" value="${esc(buscaCaixas)}">`;
+  let html = segmentoCaixas() + `<input class="busca" id="busca-cx" type="search" placeholder="Buscar caixa ou instrumental (ex.: Allis)" value="${esc(buscaCaixas)}">`;
   if (!S.caixas.length) html += `<div class="vazio"><div class="grande-ic">🧰</div><p>Nenhuma caixa ainda. Toque em <b>+ Caixa</b>.</p></div>`;
   else if (!lista.length) html += '<div class="vazio">Nada encontrado.</div>';
   html += lista.map((cx) => {
@@ -990,6 +1067,7 @@ function telaCaixas() {
   }).join('');
   html += `<p class="dica" style="text-align:center">As caixas que vêm no app são exemplos de composição comum. Ajuste cada uma conforme a lista do seu hospital.</p>`;
   $('#tela').innerHTML = html;
+  ligarSegmentoCaixas();
   const b = $('#busca-cx');
   b.addEventListener('input', () => { buscaCaixas = b.value; const p = b.selectionStart; telaCaixas(); const n = $('#busca-cx'); n.focus(); n.setSelectionRange(p, p); });
   $$('[data-cx]').forEach((el) => el.addEventListener('click', () => verCaixa(S.caixas.find((x) => x.id === el.dataset.cx))));
@@ -999,9 +1077,10 @@ function verCaixa(cx) {
   abrirModal(`
     <div class="folha-topo"><h2>🧰 ${esc(cx.nome)}</h2><button class="fechar" data-fechar>×</button></div>
     ${cx.obs ? `<p class="dica" style="margin-top:0">${esc(cx.obs)}</p>` : ''}
+    <p class="dica" style="margin-top:0">Toque num instrumental com ⓘ para ver para que serve e como usar.</p>
     <div class="cartao"><table class="tabela">
       <tr><th>Instrumental</th><th class="d">Qtd</th></tr>
-      ${cx.itens.map((i) => `<tr><td>${esc(i.nome)}</td><td class="d"><b>${esc(i.qtd)}</b></td></tr>`).join('')}
+      ${cx.itens.map((i, k) => `<tr ${guiaPara(i.nome) ? `data-gi="${k}" style="cursor:pointer"` : ''}><td>${esc(i.nome)}${guiaPara(i.nome) ? ' <span style="color:var(--verde)">ⓘ</span>' : ''}</td><td class="d"><b>${esc(i.qtd)}</b></td></tr>`).join('')}
       <tr><td><b>Total de peças</b></td><td class="d"><b>${pecas(cx)}</b></td></tr>
     </table></div>
     <div style="display:grid;gap:10px">
@@ -1009,6 +1088,7 @@ function verCaixa(cx) {
       <div class="dupla"><button class="btn grande" id="cx-edit">Editar</button><button class="btn grande" id="cx-dup">Duplicar</button></div>
     </div>`, (f) => {
     $('#cx-conf', f).onclick = () => conferirCaixa(cx, () => verCaixa(cx));
+    $$('[data-gi]', f).forEach((tr) => tr.onclick = () => verGuia(guiaPara(cx.itens[tr.dataset.gi].nome), () => verCaixa(cx)));
     $('#cx-edit', f).onclick = () => formCaixa(cx);
     $('#cx-dup', f).onclick = () => {
       const nova = { id: uid(), nome: cx.nome + ' (cópia)', obs: cx.obs, itens: cx.itens.map((i) => ({ ...i })) };
@@ -1196,7 +1276,7 @@ function telaAjustes() {
         <input type="file" id="arq-backup" accept=".json,application/json" class="escondido">
       </div>
     </div>
-    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.4</p>`;
+    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.5</p>`;
 
   $('#f-perfil').addEventListener('submit', (e) => {
     e.preventDefault();
