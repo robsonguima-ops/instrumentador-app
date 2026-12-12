@@ -1,4 +1,4 @@
-# Instrumentador: Agenda e Recibos (versão 1.5)
+# Instrumentador: Agenda e Recibos (versão 1.6)
 
 App para o instrumentador cirúrgico organizar as cirurgias e gerar recibos em PDF já assinados.
 Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode ser "instalado" na tela inicial como um aplicativo.
@@ -11,13 +11,18 @@ Funciona no celular (Android e iPhone) e no computador, pelo navegador, e pode s
 - Busca por nome e filtros (Agendadas, Realizadas, A receber, Pagas).
 - Botão **Lembrete**: baixa um arquivo que entra na agenda do celular e avisa 1 dia antes e 2 horas antes.
 
-**Instrumentais (novo na 1.5)**
+**Fotos dos instrumentais (novo na 1.6)**
+- O **Guia de instrumentais** mostra foto de 19 instrumentais (miniatura na lista e foto grande ao abrir). As fotos ficam dentro do app e funcionam sem internet.
+- Fotos do Wikimedia Commons com licença livre que permite uso comercial. Autor e licença aparecem embaixo de cada foto e em **Créditos das fotos**, no fim do guia. Esses créditos precisam continuar no app.
+- Os instrumentais sem foto gratuita aparecem com "sem foto".
+
+**Instrumentais (1.5)**
 - Aba **Caixas** → **Minhas caixas**: cada caixa com seus instrumentais e quantidades. Já vêm 4 caixas de exemplo (cesariana, básica, laparotomia e videolaparoscopia) para ajustar conforme o hospital. Dá para editar, duplicar e criar novas.
 - **Conferir caixa**: lista com caixinhas para marcar peça por peça, mostrando quantas faltam.
 - Marque as caixas na cirurgia (ou no modelo). O botão **📋 Preparar cirurgia** na agenda reúne caixas, luvas, alergias, fios e preferências.
 - **Guia de instrumentais**: para que serve, como usar e como passar cada instrumental ao cirurgião, separado por tempo cirúrgico. Nas caixas, toque no ⓘ ao lado do instrumental.
 
-**Fios (novo na 1.5)**
+**Fios (1.5)**
 - Aba **Fios** educativa: classificação, numeração, agulhas, os fios mais usados, exemplo de escolha por plano na cesariana e dicas para o instrumentador. Com busca.
 - Os **Ajustes** agora ficam no botão ⚙️ no alto da tela.
 

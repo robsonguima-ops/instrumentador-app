@@ -3,7 +3,7 @@ const VERSAO = 'instrumentador-v1.6.0';
 const ARQUIVOS = [
   './', './index.html', './styles.css', './app.js', './conteudo.js', './manifest.json',
   './vendor/jspdf.umd.min.js', './icons/icone-192.png', './icons/icone-512.png',
-  './fotos/fotos.js', './fotos/adson.jpg', './fotos/allis.jpg', './fotos/babcock.jpg', './fotos/bisturi-3.jpg', './fotos/tesoura-iris.jpg', './fotos/tesoura-metzenbaum.jpg'
+  './fotos/fotos.js', './fotos/adson.jpg', './fotos/afastador-balfour.jpg', './fotos/afastador-deaver.jpg', './fotos/afastador-farabeuf.jpg', './fotos/allis.jpg', './fotos/babcock.jpg', './fotos/bisturi-3.jpg', './fotos/canula-de-aspiracao-poole-yankauer.jpg', './fotos/otica.jpg', './fotos/pinca-backhaus.jpg', './fotos/pinca-de-apreensao-grasper.jpg', './fotos/pinca-foerster-de-anel.jpg', './fotos/pinca-halsted-mosquito.jpg', './fotos/pinca-kocher.jpg', './fotos/pinca-mixter.jpg', './fotos/porta-agulha-mathieu.jpg', './fotos/tesoura-iris.jpg', './fotos/tesoura-metzenbaum.jpg', './fotos/valvula-de-doyen.jpg'
 ];
 
 self.addEventListener('install', (e) => {
