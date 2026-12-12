@@ -21,6 +21,7 @@ function estadoPadrao() {
     cirurgias: [],
     recibos: [],
     hospitais: [], // { id, nome, endereco }
+    caixas: null,  // { id, nome, itens: [{ nome, qtd }], obs }  (null = ainda não criou as caixas de exemplo)
     equipesProntas: [], // { id, nome, membros: [ids] }  ex.: Cesariana (com pediatra)
     equipe: [],    // { id, nome, funcao, telefone, luva, alergias, fios, preferencias }
     modelos: [],   // { id, nome, tipo, hospital, cirurgiao, convenio, valor, hora, pagador, pagadorDoc }
@@ -30,18 +31,56 @@ function estadoPadrao() {
   };
 }
 
+/* Caixas de exemplo: composição comum, cada hospital monta a sua; a pessoa ajusta à vontade. */
+function caixasIniciais() {
+  const cx = (nome, obs, lista) => ({ id: Math.random().toString(36).slice(2, 10), nome, obs, itens: lista.map(([qtd, n]) => ({ qtd, nome: n })) });
+  return [
+    cx('Caixa de cesariana', 'Composição de exemplo. Confira com a lista do seu hospital.', [
+      [1, 'Cabo de bisturi nº 4'], [1, 'Cabo de bisturi nº 3'], [1, 'Tesoura Mayo curva'], [1, 'Tesoura Mayo reta'],
+      [1, 'Tesoura Metzenbaum curva'], [2, 'Pinça anatômica com dente (dente de rato)'], [2, 'Pinça anatômica sem dente'],
+      [6, 'Pinça Kelly curva'], [2, 'Pinça Kelly reta'], [4, 'Pinça Kocher'], [4, 'Pinça Allis'], [2, 'Pinça Foerster (de anel)'],
+      [4, 'Pinça Backhaus'], [1, 'Pinça Cheron (antissepsia)'], [2, 'Porta-agulha Mayo-Hegar'], [2, 'Afastador Farabeuf'],
+      [1, 'Válvula suprapúbica de Doyen'], [1, 'Cuba rim'], [2, 'Cúpula'],
+    ]),
+    cx('Caixa básica / pequena cirurgia', 'Composição de exemplo.', [
+      [1, 'Cabo de bisturi nº 3'], [1, 'Tesoura íris'], [1, 'Tesoura Metzenbaum'], [1, 'Tesoura Mayo'],
+      [1, 'Pinça anatômica com dente'], [1, 'Pinça anatômica sem dente'], [1, 'Pinça Adson com dente'], [1, 'Pinça Adson sem dente'],
+      [4, 'Pinça Halsted mosquito curva'], [4, 'Pinça Kelly curva'], [2, 'Pinça Allis'], [4, 'Pinça Backhaus'],
+      [1, 'Pinça Cheron'], [1, 'Porta-agulha Mayo-Hegar'], [2, 'Afastador Farabeuf'], [2, 'Afastador Senn-Miller'],
+      [1, 'Cuba rim'], [1, 'Cúpula'],
+    ]),
+    cx('Caixa de laparotomia', 'Composição de exemplo.', [
+      [2, 'Cabo de bisturi nº 4'], [1, 'Cabo de bisturi nº 7'], [1, 'Tesoura Mayo curva'], [1, 'Tesoura Mayo reta'],
+      [1, 'Tesoura Metzenbaum longa'], [2, 'Pinça anatômica longa com dente'], [2, 'Pinça anatômica longa sem dente'],
+      [10, 'Pinça Kelly curva'], [6, 'Pinça Kocher'], [4, 'Pinça Allis'], [4, 'Pinça Babcock'], [2, 'Pinça Mixter'],
+      [2, 'Pinça Foerster (de anel)'], [6, 'Pinça Backhaus'], [1, 'Pinça Cheron'], [3, 'Porta-agulha Mayo-Hegar'],
+      [2, 'Afastador Farabeuf'], [1, 'Afastador Gosset'], [1, 'Afastador Balfour'], [1, 'Válvula de Doyen'],
+      [2, 'Afastador Deaver'], [1, 'Espátula maleável'], [1, 'Cânula de aspiração Poole / Yankauer'], [1, 'Cuba rim'], [2, 'Cúpula'],
+    ]),
+    cx('Caixa de videolaparoscopia', 'Composição de exemplo. Use junto com a caixa básica para abertura e fechamento.', [
+      [1, 'Agulha de Veress'], [2, 'Trocarte 10 mm'], [2, 'Trocarte 5 mm'], [1, 'Redutor 10/5 mm'], [1, 'Ótica 30° 10 mm'],
+      [1, 'Cabo de luz'], [1, 'Pinça Maryland'], [2, 'Pinça de apreensão (grasper)'], [1, 'Pinça de apreensão com cremalheira'],
+      [1, 'Tesoura laparoscópica'], [1, 'Gancho (hook) monopolar'], [1, 'Cabo monopolar'], [1, 'Pinça bipolar'],
+      [1, 'Aplicador de clipes'], [1, 'Cânula de aspiração e irrigação'], [1, 'Porta-agulha laparoscópico'],
+    ]),
+  ];
+}
+
 function carregar() {
   try {
     const salvo = JSON.parse(localStorage.getItem(CHAVE));
     if (salvo && typeof salvo === 'object') {
       const base = estadoPadrao();
-      return { ...base, ...salvo, perfil: { ...base.perfil, ...(salvo.perfil || {}) } };
+      const r = { ...base, ...salvo, perfil: { ...base.perfil, ...(salvo.perfil || {}) } };
+      if (!Array.isArray(r.caixas)) r.caixas = caixasIniciais();
+      return r;
     }
   } catch (e) { /* começa vazio */ }
   return estadoPadrao();
 }
 
 let S = carregar();
+if (!Array.isArray(S.caixas)) S.caixas = caixasIniciais();
 // versões antigas: cadastra os hospitais já usados nas cirurgias
 if (!S.hospitais.length && S.cirurgias.length) {
   [...new Set(S.cirurgias.map((c) => (c.hospital || '').trim()).filter(Boolean))].forEach((nome) => S.hospitais.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), nome, endereco: '' }));
@@ -164,18 +203,18 @@ function perguntar(msg, textoSim = 'Sim', perigo = false) {
 
 /* ---------- navegação ---------- */
 let abaAtual = 'agenda';
-const TITULOS = { agenda: 'Agenda', equipe: 'Equipe', recibos: 'Recibos', financeiro: 'Financeiro', ajustes: 'Ajustes' };
+const TITULOS = { agenda: 'Agenda', equipe: 'Equipe', caixas: 'Instrumentais', recibos: 'Recibos', financeiro: 'Financeiro', ajustes: 'Ajustes' };
 function irPara(aba) {
   abaAtual = aba;
   $$('.abas button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === aba));
   $('#titulo').textContent = TITULOS[aba];
-  $('#btn-nova').classList.toggle('escondido', aba !== 'agenda' && aba !== 'equipe');
-  $('#btn-nova').textContent = aba === 'equipe' ? '+ Membro' : '+ Nova';
-  ({ agenda: telaAgenda, equipe: telaEquipe, recibos: telaRecibos, financeiro: telaFinanceiro, ajustes: telaAjustes })[aba]();
+  $('#btn-nova').classList.toggle('escondido', !['agenda', 'equipe', 'caixas'].includes(aba));
+  $('#btn-nova').textContent = { equipe: '+ Membro', caixas: '+ Caixa' }[aba] || '+ Nova';
+  ({ agenda: telaAgenda, equipe: telaEquipe, caixas: telaCaixas, recibos: telaRecibos, financeiro: telaFinanceiro, ajustes: telaAjustes })[aba]();
   window.scrollTo(0, 0);
 }
 $$('.abas button').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.aba)));
-$('#btn-nova').addEventListener('click', () => (abaAtual === 'equipe' ? formMembro() : formCirurgia()));
+$('#btn-nova').addEventListener('click', () => (abaAtual === 'equipe' ? formMembro() : abaAtual === 'caixas' ? formCaixa() : formCirurgia()));
 
 /* ---------- status ---------- */
 function statusDe(c) {
@@ -210,6 +249,14 @@ function ligarChipsEquipe(f) {
   });
 }
 const lerChipsEquipe = (f) => $$('[data-membro].ativa', f).map((b) => b.dataset.membro);
+const caixasDe = (c) => (c.caixas || []).map((id) => S.caixas.find((x) => x.id === id)).filter(Boolean);
+const pecas = (cx) => cx.itens.reduce((t, i) => t + (Number(i.qtd) || 1), 0);
+function chipsCaixas(sel) {
+  if (!S.caixas.length) return '<p class="dica" style="margin:0">Cadastre as caixas na aba <b>Caixas</b>.</p>';
+  return `<div class="chips" style="flex-wrap:wrap">${S.caixas.map((x) => `<button type="button" class="chip ${sel.includes(x.id) ? 'ativa' : ''}" data-caixa="${x.id}">🧰 ${esc(x.nome)}</button>`).join('')}</div>`;
+}
+function ligarChipsCaixas(f) { $$('[data-caixa]', f).forEach((b) => b.onclick = () => b.classList.toggle('ativa')); }
+const lerChipsCaixas = (f) => $$('[data-caixa].ativa', f).map((b) => b.dataset.caixa);
 const CAMPOS_MODELO = ['tipo', 'hospital', 'cirurgiao', 'convenio', 'valor', 'hora', 'pagador', 'pagadorDoc'];
 function aprenderHospital(nome) {
   nome = String(nome || '').trim();
@@ -293,7 +340,7 @@ function cartaoCirurgia(c) {
   }
   if (c.status === 'realizada' && !c.pago) botoes += `<button class="btn" data-acao="pagar" data-id="${c.id}">💵 Recebi</button>`;
   if (c.pago) botoes += `<button class="btn" data-acao="despagar" data-id="${c.id}">Desfazer pago</button>`;
-  if (membrosDe(c).length) botoes += `<button class="btn" data-acao="equipe" data-id="${c.id}">📋 Equipe e preferências</button>`;
+  if (membrosDe(c).length || caixasDe(c).length) botoes += `<button class="btn" data-acao="equipe" data-id="${c.id}">📋 Preparar cirurgia</button>`;
   botoes += `<button class="btn" data-acao="editar" data-id="${c.id}">Editar</button>`;
   return `
     <div class="cartao cir">
@@ -349,6 +396,7 @@ function formCirurgia(c) {
       <div class="campo"><label>Hospital</label><input name="hospital" list="dl-hosp" value="${esc(c.hospital)}">${dl('dl-hosp', [...new Set([...S.hospitais.map((h) => h.nome), ...opcoesLista('hospital')])])}<p class="dica" id="end-hosp"></p></div>
       <div class="campo"><label>Cirurgião</label><input name="cirurgiao" list="dl-cir" value="${esc(c.cirurgiao)}">${dl('dl-cir', [...new Set([...S.equipe.filter((m) => /cirurgi/i.test(m.funcao || '')).map((m) => m.nome), ...opcoesLista('cirurgiao')])])}</div>
       <div class="campo"><label>Equipe desta cirurgia <small>(toque para marcar)</small></label>${chipsEquipe(c.equipe || [])}</div>
+      <div class="campo"><label>Caixas de instrumentais <small>(toque para marcar)</small></label>${chipsCaixas(c.caixas || [])}</div>
       <div class="dupla">
         <div class="campo"><label>Convênio</label><input name="convenio" list="dl-conv" placeholder="Particular, Unimed..." value="${esc(c.convenio)}">${dl('dl-conv', opcoesLista('convenio'))}</div>
         <div class="campo"><label>Valor (R$)</label><input name="valor" inputmode="decimal" placeholder="0,00" value="${valorCampo(c.valor)}"></div>
@@ -369,6 +417,7 @@ function formCirurgia(c) {
     </form>`, (f) => {
     const form = $('#f-cir', f);
     ligarChipsEquipe(f);
+    ligarChipsCaixas(f);
     const mostrarEnd = () => {
       const e = enderecoDe(form.hospital.value);
       $('#end-hosp', f).innerHTML = e ? `📍 ${esc(e)}` : (form.hospital.value.trim() ? 'Endereço: cadastre em Ajustes → Meus hospitais.' : '');
@@ -378,6 +427,7 @@ function formCirurgia(c) {
       const m = S.modelos.find((x) => x.id === b.dataset.modelo); if (!m) return;
       CAMPOS_MODELO.forEach((k) => { if (form[k]) form[k].value = k === 'valor' ? valorCampo(m.valor) : (m[k] || ''); });
       $$('[data-membro]', f).forEach((x) => x.classList.toggle('ativa', (m.equipe || []).includes(x.dataset.membro)));
+      $$('[data-caixa]', f).forEach((x) => x.classList.toggle('ativa', (m.caixas || []).includes(x.dataset.caixa)));
       $$('[data-modelo]', f).forEach((x) => x.classList.toggle('ativa', x === b));
       mostrarEnd(); form.paciente.focus();
       avisar('Modelo aplicado. Agora é só colocar o paciente e a data.');
@@ -388,6 +438,7 @@ function formCirurgia(c) {
       const m = { id: uid(), nome: [d.tipo.trim(), d.hospital.trim()].filter(Boolean).join(' · ') };
       CAMPOS_MODELO.forEach((k) => { m[k] = k === 'valor' ? lerValor(d.valor) : String(d[k] || '').trim(); });
       m.equipe = lerChipsEquipe(f);
+      m.caixas = lerChipsCaixas(f);
       S.modelos.push(m); aprenderHospital(m.hospital); salvar();
       avisar(`Modelo "${m.nome}" salvo. Ele aparece no topo da próxima cirurgia nova.`, 4000);
     };
@@ -404,6 +455,7 @@ function formCirurgia(c) {
         pagadorDoc: d.pagadorDoc.trim(), obs: d.obs.trim(), status: d.status,
       });
       c.equipe = lerChipsEquipe(f);
+      c.caixas = lerChipsCaixas(f);
       if (nova) S.cirurgias.push(c);
       aprenderHospital(c.hospital);
       // aprende o preço do tipo de cirurgia se ainda não estiver na tabela
@@ -901,17 +953,129 @@ function fichaEquipe(c) {
   const membros = membrosDe(c);
   const todosFios = membros.flatMap((m) => String(m.fios || '').split('\n').map((x) => x.trim()).filter(Boolean));
   abrirModal(`
-    <div class="folha-topo"><h2>Equipe e preferências</h2><button class="fechar" data-fechar>×</button></div>
+    <div class="folha-topo"><h2>Preparar cirurgia</h2><button class="fechar" data-fechar>×</button></div>
     <p class="dica" style="margin-top:0">${esc(c.tipo || 'Cirurgia')} · ${dataBR(c.data)}${c.hora ? ' às ' + esc(c.hora) : ''}${c.hospital ? ' · ' + esc(c.hospital) : ''}</p>
-    <div class="cartao">
+    ${caixasDe(c).map((cx) => `<div class="cartao"><b>🧰 ${esc(cx.nome)}</b> <small style="color:var(--suave)">(${pecas(cx)} peças)</small>
+      <button class="btn" style="float:right;padding:5px 10px" data-conferir="${cx.id}">Conferir</button></div>`).join('')}
+    ${membros.length ? `<div class="cartao">
       <b>🧤 Luvas</b>
       <table class="tabela" style="margin-top:6px">${membros.map((m) => `<tr><td>${esc(m.nome)}<br><small style="color:var(--suave)">${esc(m.funcao || '')}</small></td><td class="d"><b>${esc(m.luva || '-')}</b>${/l[áa]tex/i.test(m.alergias || '') ? '<br><small style="color:var(--vermelho)">sem látex</small>' : ''}</td></tr>`).join('')}</table>
-    </div>
+    </div>` : ''}
     ${membros.some((m) => m.alergias) ? `<div class="alergia" style="margin-bottom:12px">⚠️ ${membros.filter((m) => m.alergias).map((m) => `${esc(m.nome)}: ${esc(m.alergias)}`).join('<br>⚠️ ')}</div>` : ''}
     ${todosFios.length ? `<div class="cartao"><b>🧵 Fios para separar</b>
       <div style="margin-top:6px">${todosFios.map((x, i) => `<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f2"><input type="checkbox" style="width:20px;height:20px"> ${esc(x)}</label>`).join('')}</div></div>` : ''}
     ${membros.filter((m) => m.preferencias).map((m) => `<div class="cartao"><b>${esc(m.nome)}</b><div style="white-space:pre-line;margin-top:4px;font-size:15px">${esc(m.preferencias)}</div></div>`).join('')}
-    <p class="dica">Para mudar alguma preferência, edite a pessoa na aba Equipe.</p>`);
+    <p class="dica">Para mudar alguma preferência, edite a pessoa na aba Equipe; para mudar uma caixa, use a aba Caixas.</p>`, (f) => {
+    $$('[data-conferir]', f).forEach((b) => b.onclick = () => conferirCaixa(S.caixas.find((x) => x.id === b.dataset.conferir), () => fichaEquipe(c)));
+  });
+}
+
+/* ---------- CAIXAS DE INSTRUMENTAIS ---------- */
+let buscaCaixas = '';
+function telaCaixas() {
+  const termo = buscaCaixas.trim().toLowerCase();
+  const lista = S.caixas.filter((cx) => !termo || cx.nome.toLowerCase().includes(termo) || cx.itens.some((i) => i.nome.toLowerCase().includes(termo)));
+  let html = `<input class="busca" id="busca-cx" type="search" placeholder="Buscar caixa ou instrumental (ex.: Allis)" value="${esc(buscaCaixas)}">`;
+  if (!S.caixas.length) html += `<div class="vazio"><div class="grande-ic">🧰</div><p>Nenhuma caixa ainda. Toque em <b>+ Caixa</b>.</p></div>`;
+  else if (!lista.length) html += '<div class="vazio">Nada encontrado.</div>';
+  html += lista.map((cx) => {
+    const achados = termo ? cx.itens.filter((i) => i.nome.toLowerCase().includes(termo)) : [];
+    return `<div class="cartao" data-cx="${cx.id}" style="cursor:pointer">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+        <div><b style="font-size:16px">🧰 ${esc(cx.nome)}</b><div class="dica" style="margin:2px 0 0">${cx.itens.length} tipos · ${pecas(cx)} peças</div></div>
+        <span style="color:var(--suave);font-size:22px">›</span>
+      </div>
+      ${achados.length ? `<div class="dica" style="margin-top:6px;color:var(--verde)">Tem: ${achados.map((i) => `${i.qtd}× ${esc(i.nome)}`).join(' · ')}</div>` : ''}
+    </div>`;
+  }).join('');
+  html += `<p class="dica" style="text-align:center">As caixas que vêm no app são exemplos de composição comum. Ajuste cada uma conforme a lista do seu hospital.</p>`;
+  $('#tela').innerHTML = html;
+  const b = $('#busca-cx');
+  b.addEventListener('input', () => { buscaCaixas = b.value; const p = b.selectionStart; telaCaixas(); const n = $('#busca-cx'); n.focus(); n.setSelectionRange(p, p); });
+  $$('[data-cx]').forEach((el) => el.addEventListener('click', () => verCaixa(S.caixas.find((x) => x.id === el.dataset.cx))));
+}
+
+function verCaixa(cx) {
+  abrirModal(`
+    <div class="folha-topo"><h2>🧰 ${esc(cx.nome)}</h2><button class="fechar" data-fechar>×</button></div>
+    ${cx.obs ? `<p class="dica" style="margin-top:0">${esc(cx.obs)}</p>` : ''}
+    <div class="cartao"><table class="tabela">
+      <tr><th>Instrumental</th><th class="d">Qtd</th></tr>
+      ${cx.itens.map((i) => `<tr><td>${esc(i.nome)}</td><td class="d"><b>${esc(i.qtd)}</b></td></tr>`).join('')}
+      <tr><td><b>Total de peças</b></td><td class="d"><b>${pecas(cx)}</b></td></tr>
+    </table></div>
+    <div style="display:grid;gap:10px">
+      <button class="btn prim grande" id="cx-conf">✅ Conferir caixa (marcar peça por peça)</button>
+      <div class="dupla"><button class="btn grande" id="cx-edit">Editar</button><button class="btn grande" id="cx-dup">Duplicar</button></div>
+    </div>`, (f) => {
+    $('#cx-conf', f).onclick = () => conferirCaixa(cx, () => verCaixa(cx));
+    $('#cx-edit', f).onclick = () => formCaixa(cx);
+    $('#cx-dup', f).onclick = () => {
+      const nova = { id: uid(), nome: cx.nome + ' (cópia)', obs: cx.obs, itens: cx.itens.map((i) => ({ ...i })) };
+      S.caixas.push(nova); salvar(); formCaixa(nova);
+    };
+  });
+}
+
+function conferirCaixa(cx, voltar) {
+  abrirModal(`
+    <div class="folha-topo"><h2>Conferir: ${esc(cx.nome)}</h2><button class="fechar" data-fechar>×</button></div>
+    <div class="cartao" style="position:sticky;top:-16px;z-index:2;display:flex;justify-content:space-between;align-items:center">
+      <b id="cont">0 de ${cx.itens.length} conferidos</b><button class="btn" id="voltar">‹ Voltar</button></div>
+    <div class="cartao">${cx.itens.map((i, k) => `<label style="display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #eef2f2;font-size:15px">
+      <input type="checkbox" data-k="${k}" style="width:22px;height:22px;flex:none"><span style="flex:1">${esc(i.nome)}</span><b>${esc(i.qtd)}</b></label>`).join('')}</div>`, (f) => {
+    const atualizar = () => {
+      const n = $$('input[data-k]:checked', f).length;
+      $('#cont', f).textContent = n === cx.itens.length ? '✅ Caixa completa!' : `${n} de ${cx.itens.length} conferidos`;
+    };
+    $$('input[data-k]', f).forEach((i) => i.onchange = atualizar);
+    $('#voltar', f).onclick = voltar;
+  });
+}
+
+function formCaixa(cx) {
+  const nova = !cx;
+  cx = cx || { id: uid(), nome: '', obs: '', itens: [{ nome: '', qtd: 1 }] };
+  const itens = cx.itens.map((i) => ({ ...i }));
+  abrirModal(`
+    <div class="folha-topo"><h2>${nova ? 'Nova caixa' : 'Editar caixa'}</h2><button class="fechar" data-fechar>×</button></div>
+    <form id="f-cx" autocomplete="off">
+      <div class="campo"><label>Nome da caixa</label><input name="nome" required value="${esc(cx.nome)}" placeholder="Ex.: Caixa de cesariana"></div>
+      <div class="campo"><label>Observação <small>(opcional)</small></label><input name="obs" value="${esc(cx.obs)}"></div>
+      <label style="font-weight:600;font-size:14px">Instrumentais <small style="font-weight:400;color:var(--suave)">(quantidade e nome)</small></label>
+      <div id="itens" style="margin-top:6px"></div>
+      <button class="btn" type="button" id="add-item">+ Adicionar instrumental</button>
+      <button class="btn prim grande" type="submit" style="margin-top:14px">Salvar caixa</button>
+      ${nova ? '' : '<button class="btn perigo grande" type="button" id="excluir-cx" style="margin-top:10px">Excluir caixa</button>'}
+    </form>`, (f) => {
+    const desenhar = () => {
+      $('#itens', f).innerHTML = itens.map((i, k) => `<div style="display:grid;grid-template-columns:58px 1fr 36px;gap:8px;margin-bottom:8px">
+        <input data-k="${k}" data-c="qtd" type="number" min="1" inputmode="numeric" value="${esc(i.qtd)}" style="padding:9px 6px;border:1px solid var(--borda);border-radius:9px;text-align:center">
+        <input data-k="${k}" data-c="nome" list="dl-instr" value="${esc(i.nome)}" placeholder="Ex.: Pinça Kelly curva" style="padding:9px 10px;border:1px solid var(--borda);border-radius:9px">
+        <button type="button" data-del="${k}" style="border:0;background:#fde8e6;color:var(--vermelho);border-radius:9px;font-size:18px">×</button></div>`).join('')
+        + `<datalist id="dl-instr">${[...new Set(S.caixas.flatMap((x) => x.itens.map((i) => i.nome)))].sort().map((n) => `<option value="${esc(n)}">`).join('')}</datalist>`;
+      $$('#itens input', f).forEach((inp) => inp.oninput = () => { itens[inp.dataset.k][inp.dataset.c] = inp.dataset.c === 'qtd' ? (parseInt(inp.value, 10) || 1) : inp.value; });
+      $$('#itens [data-del]', f).forEach((b) => b.onclick = () => { itens.splice(Number(b.dataset.del), 1); desenhar(); });
+    };
+    desenhar();
+    $('#add-item', f).onclick = () => { itens.push({ nome: '', qtd: 1 }); desenhar(); $$('#itens input[data-c="nome"]', f).pop().focus(); };
+    $('#f-cx', f).addEventListener('submit', (e) => {
+      e.preventDefault();
+      cx.nome = e.target.nome.value.trim(); cx.obs = e.target.obs.value.trim();
+      cx.itens = itens.filter((i) => String(i.nome).trim()).map((i) => ({ nome: String(i.nome).trim(), qtd: parseInt(i.qtd, 10) || 1 }));
+      if (!cx.itens.length) return avisar('Coloque pelo menos um instrumental.');
+      if (nova) S.caixas.push(cx);
+      salvar(); fecharModal(); avisar('Caixa salva.'); irPara('caixas');
+    });
+    const ex = $('#excluir-cx', f);
+    if (ex) ex.onclick = async () => {
+      if (await perguntar(`Excluir a <b>${esc(cx.nome)}</b>?`, 'Excluir', true)) {
+        S.caixas = S.caixas.filter((x) => x.id !== cx.id);
+        [...S.cirurgias, ...S.modelos].forEach((c) => { if (c.caixas) c.caixas = c.caixas.filter((id) => id !== cx.id); });
+        salvar(); avisar('Caixa excluída.'); irPara('caixas');
+      }
+    };
+  });
 }
 
 /* ---------- MODELOS ---------- */
@@ -928,6 +1092,7 @@ function formModelo(m) {
       <div class="campo"><label>Hospital</label><input name="hospital" list="dl-mh" value="${esc(m.hospital)}">${dl('dl-mh', [...new Set([...S.hospitais.map((h) => h.nome), ...opcoesLista('hospital')])])}</div>
       <div class="campo"><label>Cirurgião</label><input name="cirurgiao" list="dl-mc" value="${esc(m.cirurgiao)}">${dl('dl-mc', [...new Set([...S.equipe.filter((x) => /cirurgi/i.test(x.funcao || '')).map((x) => x.nome), ...opcoesLista('cirurgiao')])])}</div>
       <div class="campo"><label>Equipe <small>(toque para marcar)</small></label>${chipsEquipe(m.equipe || [])}</div>
+      <div class="campo"><label>Caixas de instrumentais</label>${chipsCaixas(m.caixas || [])}</div>
       <div class="dupla">
         <div class="campo"><label>Convênio</label><input name="convenio" list="dl-mv" value="${esc(m.convenio)}">${dl('dl-mv', opcoesLista('convenio'))}</div>
         <div class="campo"><label>Valor (R$)</label><input name="valor" inputmode="decimal" value="${valorCampo(m.valor)}"></div>
@@ -940,6 +1105,7 @@ function formModelo(m) {
     </form>`, (f) => {
     const form = $('#f-mod', f);
     ligarChipsEquipe(f);
+    ligarChipsCaixas(f);
     form.tipo.addEventListener('change', () => {
       const p = S.precos.find((x) => x.tipo.toLowerCase() === form.tipo.value.trim().toLowerCase());
       if (p && p.valor && !lerValor(form.valor.value)) form.valor.value = valorCampo(p.valor);
@@ -949,6 +1115,7 @@ function formModelo(m) {
       const d = Object.fromEntries(new FormData(form));
       CAMPOS_MODELO.forEach((k) => { m[k] = k === 'valor' ? lerValor(d.valor) : String(d[k] || '').trim(); });
       m.equipe = lerChipsEquipe(f);
+      m.caixas = lerChipsCaixas(f);
       m.nome = d.nome.trim() || [m.tipo, m.hospital].filter(Boolean).join(' · ') || 'Modelo';
       if (novo) S.modelos.push(m);
       aprenderHospital(m.hospital);
@@ -1029,7 +1196,7 @@ function telaAjustes() {
         <input type="file" id="arq-backup" accept=".json,application/json" class="escondido">
       </div>
     </div>
-    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.3</p>`;
+    <p class="dica" style="text-align:center;margin:18px 0 6px">Instrumentador · versão 1.4</p>`;
 
   $('#f-perfil').addEventListener('submit', (e) => {
     e.preventDefault();

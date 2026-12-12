@@ -1,5 +1,5 @@
 // Guarda os arquivos do app no aparelho para funcionar sem internet.
-const VERSAO = 'instrumentador-v1.3.0';
+const VERSAO = 'instrumentador-v1.4.0';
 const ARQUIVOS = [
   './', './index.html', './styles.css', './app.js', './manifest.json',
   './vendor/jspdf.umd.min.js', './icons/icone-192.png', './icons/icone-512.png'
